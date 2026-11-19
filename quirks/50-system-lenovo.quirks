@@ -224,6 +224,15 @@ MatchName=* Touchpad
 MatchDMIModalias=dmi:*:svnLENOVO:*:pvrYogaSlim7Carbon13IAP7:*
 AttrEventCode=-ABS_MT_TOOL_TYPE
 
+# Lenovo Thinkpad P1 Gen9 w/ Haptic Trackpad has fake right button
+[Lenovo Thinkpad P1 Gen9 Haptic Touchpad]
+MatchBus=i2c
+MatchVendor=0x27C6
+MatchProduct=0x0F90
+MatchUdevType=touchpad
+MatchDMIModalias=dmi:*:svnLENOVO:*:pvrThinkPadP1Gen9:*
+AttrEventCode=-BTN_RIGHT
+
 # Lenovo detachable devices prior to SMBIOS 3.0.0 specficiation (2015-02-12)
 # when Tablet, Convertible and Detachable Chassis Types didn't exist use Hand
 # Held. e.g. First Miix devices till Lenovo MIIX 300-10IBY (80NR) and initial
