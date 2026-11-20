@@ -10,6 +10,13 @@ MatchUdevType=keyboard
 MatchBus=bluetooth
 AttrKeyboardIntegration=external
 
+# I2C keyboards are built into the device (I2C-HID has no external connector),
+# so pair them with the touchpad for disable-while-typing like serial ones.
+[I2C Keyboards]
+MatchUdevType=keyboard
+MatchBus=i2c
+AttrKeyboardIntegration=internal
+
 # Detachable devices usually have the tablet part buttons wired as ps2 keyboard,
 # don't disable them when tablet-mode switch is in effect.
 # DMI Chassis Type 20h (32 decimal) is Detachable as per SMBIOS specification.
