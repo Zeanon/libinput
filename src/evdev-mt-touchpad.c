@@ -2122,6 +2122,9 @@ tp_sync_touch(struct tp_dispatch *tp,
 static void
 tp_sync_slots(struct tp_dispatch *tp, struct evdev_device *device)
 {
+	if (tp->has_mt)
+		tp->slot = libevdev_get_current_slot(device->evdev);
+
 	/* Always sync the first touch so we get ABS_X/Y synced on
 	 * single-touch touchpads */
 	tp_sync_touch(tp, device, &tp->touches[0], 0);

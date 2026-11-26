@@ -2020,6 +2020,69 @@ START_TEST(touchpad_palm_detect_tool_palm_stale_after_sendevents)
 }
 END_TEST
 
+START_TEST(touchpad_palm_detect_tool_palm_stale_slot_after_sendevents)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput *li = dev->libinput;
+
+	if (!touchpad_has_tool_palm(dev))
+		return LITEST_NOT_APPLICABLE;
+
+	if (!litest_has_2fg_scroll(dev))
+		return LITEST_NOT_APPLICABLE;
+
+	litest_enable_2fg_scroll(dev);
+	litest_disable_hold_gestures(dev->libinput_device);
+	litest_drain_events(li);
+
+	/* Two fingers down and up, kernel slot is 1 after this */
+	litest_touch_down(dev, 0, 50, 50);
+	litest_touch_down(dev, 1, 70, 70);
+	litest_touch_up(dev, 0);
+	litest_touch_up(dev, 1);
+	litest_drain_events(li);
+
+	/* Disable the device, put a palm in slot 0. The kernel
+	 * slot is now 0, tool type in slot 0 is palm. */
+	litest_sendevents_off(dev);
+	litest_touch_down(dev, 0, 30, 80);
+	litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_PALM);
+	litest_event(dev, EV_SYN, SYN_REPORT, 0);
+	litest_touch_up(dev, 0);
+	litest_sendevents_on(dev);
+	litest_drain_events(li);
+
+	/* 2fg scroll. The first event will arrive without
+	   ABS_MT_SLOT (kernel is on 0 from the above event). */
+	litest_with_event_frame(dev) {
+		litest_touch_down(dev, 0, 50.1, 50.1);
+		litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_FINGER);
+	}
+	litest_dispatch(li);
+	litest_with_event_frame(dev) {
+		litest_touch_down(dev, 1, 70.1, 70.1);
+		litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_FINGER);
+	}
+	litest_touch_move_two_touches(dev, 50, 50, 70, 70, 0, 20, 20);
+	litest_touch_up(dev, 0);
+	litest_touch_up(dev, 1);
+	litest_dispatch(li);
+	litest_assert_scroll(li,
+			     LIBINPUT_EVENT_POINTER_SCROLL_FINGER,
+			     LIBINPUT_POINTER_AXIS_SCROLL_VERTICAL,
+			     1);
+	litest_assert_empty_queue(li);
+
+	/* A new single finger in slot 0 must not be treated as palm */
+	litest_touch_down(dev, 0, 50, 50);
+	litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_FINGER);
+	litest_event(dev, EV_SYN, SYN_REPORT, 0);
+	litest_touch_move_to(dev, 0, 50, 50, 70, 70, 10);
+	litest_touch_up(dev, 0);
+	litest_assert_only_typed_events(li, LIBINPUT_EVENT_POINTER_MOTION);
+}
+END_TEST
+
 START_TEST(touchpad_palm_detect_tool_palm_tap_after)
 {
 	struct litest_device *dev = litest_current_device();
@@ -8003,6 +8066,7 @@ TEST_COLLECTION(touchpad_palm)
 	litest_add(touchpad_palm_detect_tool_palm, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 	litest_add(touchpad_palm_detect_tool_palm_on_off, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 	litest_add(touchpad_palm_detect_tool_palm_stale_after_sendevents, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
+	litest_add(touchpad_palm_detect_tool_palm_stale_slot_after_sendevents, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 	litest_add(touchpad_palm_detect_tool_palm_tap, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 	litest_add(touchpad_palm_detect_tool_palm_tap_after, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 
