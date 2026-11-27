@@ -5556,6 +5556,180 @@ START_TEST(touchpad_tap_palm_3fg_start)
 }
 END_TEST
 
+enum former_palm_edge_test_cases {
+	FORMER_PALM_MOVE_ONLY,
+	FORMER_PALM_1FG_TAP,
+	FORMER_PALM_2FG_TAP,
+};
+
+START_TEST(touchpad_tap_palm_edge_move_tap)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput *li = dev->libinput;
+	enum former_palm_edge_test_cases which =
+		litest_test_param_get_u32(test_env->params, "which");
+
+	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
+		return LITEST_NOT_APPLICABLE;
+
+	litest_enable_tap(dev->libinput_device);
+	litest_disable_hold_gestures(dev->libinput_device);
+	litest_drain_events(li);
+
+	/* Touch down on the right edge - starts out as palm */
+	litest_touch_down(dev, 0, 99, 50);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	/* Move towards the centre quickly enough to persuade edge palm
+	 * detection that this is not a palm. */
+	litest_touch_move_to(dev, 0, 99, 50, 80, 50, 10);
+	litest_dispatch(li);
+	litest_assert_only_typed_events(li, LIBINPUT_EVENT_POINTER_MOTION);
+
+	switch (which) {
+	case FORMER_PALM_MOVE_ONLY:
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_assert_empty_queue(li);
+		break;
+	case FORMER_PALM_1FG_TAP:
+		/* lift and tap, should be a 1fg tap */
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_assert_empty_queue(li);
+
+		litest_touch_down(dev, 0, 50, 50);
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+
+		litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+		litest_timeout_tap(li);
+		litest_assert_button_event(li,
+					   BTN_LEFT,
+					   LIBINPUT_BUTTON_STATE_RELEASED);
+
+		litest_assert_empty_queue(li);
+		break;
+	case FORMER_PALM_2FG_TAP:
+		/* tap with a second finger, this must not be a tap */
+		litest_touch_down(dev, 1, 50, 50);
+		litest_dispatch(li);
+		msleep(50);
+		litest_touch_up(dev, 1);
+		litest_dispatch(li);
+		litest_timeout_tap(li);
+
+		litest_assert_empty_queue(li);
+
+		/* lift first finger */
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_assert_empty_queue(li);
+		break;
+	}
+}
+END_TEST
+
+enum former_palm_tool_type_test_cases {
+	FORMER_PALM_TOOL_RELEASE_IMMEDIATELY,
+	FORMER_PALM_TOOL_RELEASE_LATER,
+	FORMER_PALM_TOOL_1FG_TAP,
+	FORMER_PALM_TOOL_2FG_TAP,
+};
+
+START_TEST(touchpad_tap_palm_tool_type_stops_being_palm)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput *li = dev->libinput;
+	unsigned int which = litest_test_param_get_u32(test_env->params, "which");
+
+	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
+		return LITEST_NOT_APPLICABLE;
+
+	litest_enable_tap(dev->libinput_device);
+	litest_disable_hold_gestures(dev->libinput_device);
+	litest_drain_events(li);
+
+	litest_with_event_frame(dev) {
+		litest_touch_down(dev, 0, 50, 50);
+		litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_PALM);
+	}
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	litest_with_event_frame(dev) {
+		litest_event(dev, EV_ABS, ABS_MT_TOOL_TYPE, MT_TOOL_FINGER);
+		litest_touch_move(dev, 0, 51, 50);
+	}
+
+	switch (which) {
+	case FORMER_PALM_TOOL_RELEASE_IMMEDIATELY:
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+		litest_timeout_tap(li);
+		litest_assert_button_event(li,
+					   BTN_LEFT,
+					   LIBINPUT_BUTTON_STATE_RELEASED);
+
+		litest_assert_empty_queue(li);
+		break;
+	case FORMER_PALM_TOOL_RELEASE_LATER:
+		litest_timeout_tap(li);
+		litest_dispatch(li);
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_assert_empty_queue(li);
+		break;
+	case FORMER_PALM_TOOL_1FG_TAP:
+		/* lift and tap, should be a double tap */
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+
+		litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+		litest_timeout_tap(li);
+		litest_assert_button_event(li,
+					   BTN_LEFT,
+					   LIBINPUT_BUTTON_STATE_RELEASED);
+
+		litest_touch_down(dev, 0, 50, 50);
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+
+		litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+		litest_timeout_tap(li);
+		litest_assert_button_event(li,
+					   BTN_LEFT,
+					   LIBINPUT_BUTTON_STATE_RELEASED);
+
+		litest_assert_empty_queue(li);
+		break;
+	case FORMER_PALM_TOOL_2FG_TAP:
+		/* tap with a second finger, this must be a 2fg tap */
+		litest_touch_down(dev, 1, 50, 50);
+		litest_dispatch(li);
+		litest_touch_up(dev, 1);
+		litest_dispatch(li);
+		litest_timeout_tap(li);
+
+		litest_assert_button_event(li,
+					   BTN_RIGHT,
+					   LIBINPUT_BUTTON_STATE_PRESSED);
+		litest_assert_button_event(li,
+					   BTN_RIGHT,
+					   LIBINPUT_BUTTON_STATE_RELEASED);
+
+		/* lift first finger */
+		litest_touch_up(dev, 0);
+		litest_dispatch(li);
+		litest_timeout_tap(li);
+		litest_assert_empty_queue(li);
+		break;
+	}
+}
+END_TEST
+
 TEST_COLLECTION(touchpad_tap)
 {
 	/* clang-format off */
@@ -5754,5 +5928,12 @@ TEST_COLLECTION(touchpad_tap_palm)
 	litest_add(touchpad_tap_palm_click_then_tap, LITEST_CLICKPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_dwt_tap, LITEST_TOUCHPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_3fg_start, LITEST_TOUCHPAD, LITEST_ANY);
+	litest_with_parameters(params, "which", 'u', 3, FORMER_PALM_MOVE_ONLY, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+		litest_add_parametrized(touchpad_tap_palm_edge_move_tap, LITEST_TOUCHPAD, LITEST_ANY, params);
+	}
+
+	litest_with_parameters(params, "which", 'u', 4, FORMER_PALM_TOOL_RELEASE_IMMEDIATELY, FORMER_PALM_TOOL_RELEASE_LATER, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+		litest_add_parametrized(touchpad_tap_palm_tool_type_stops_being_palm, LITEST_TOUCHPAD, LITEST_ANY, params);
+	}
 	/* clang-format on */
 }

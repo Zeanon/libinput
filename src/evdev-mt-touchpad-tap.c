@@ -1216,6 +1216,16 @@ tp_tap_enabled(struct tp_dispatch *tp)
 	return tp->tap.enabled && !tp->tap.suspended;
 }
 
+static void
+tp_tap_begin_touch(struct tp_dispatch *tp, struct tp_touch *t, usec_t time)
+{
+	t->tap.state = TAP_TOUCH_STATE_TOUCH;
+	t->tap.initial = t->point;
+	t->tap.is_palm = false;
+	tp->tap.nfingers_down++;
+	tp_tap_handle_event(tp, t, TAP_EVENT_TOUCH, time);
+}
+
 int
 tp_tap_handle_state(struct tp_dispatch *tp, usec_t time)
 {
@@ -1248,9 +1258,28 @@ tp_tap_handle_state(struct tp_dispatch *tp, usec_t time)
 		 * ignore any event from it.
 		 */
 		if (t->tap.is_palm) {
-			if (t->state == TOUCH_END)
+			if (t->state == TOUCH_END) {
 				tp_tap_handle_event(tp, t, TAP_EVENT_PALM_UP, time);
-			continue;
+				continue;
+			}
+			if (t->palm.state != PALM_NONE)
+				continue;
+
+			/* This touch was a palm for tapping but it's no longer
+			 * a palm (e.g. edge palm detection detected the
+			 * motion to release it)
+			 *
+			 * We treat it as a newly appeared touch at the current
+			 * time. The state machine should handle the rest - if
+			 * the touch has moved too far (edge palm) it will get
+			 * discarded, if the touch is within the timeout (tool type)
+			 * the slight time difference hopefully doesn't matter.
+			 *
+			 * We can't use the initial time because it's too far
+			 * in the past.
+			 */
+			tp_tap_handle_event(tp, t, TAP_EVENT_PALM_UP, time);
+			tp_tap_begin_touch(tp, t, time);
 		}
 
 		if (t->state == TOUCH_HOVERING)
@@ -1273,11 +1302,7 @@ tp_tap_handle_state(struct tp_dispatch *tp, usec_t time)
 				t->tap.is_thumb = true;
 				continue;
 			}
-
-			t->tap.state = TAP_TOUCH_STATE_TOUCH;
-			t->tap.initial = t->point;
-			tp->tap.nfingers_down++;
-			tp_tap_handle_event(tp, t, TAP_EVENT_TOUCH, time);
+			tp_tap_begin_touch(tp, t, time);
 		} else if (t->state == TOUCH_END) {
 			if (t->was_down) {
 				assert(tp->tap.nfingers_down >= 1);
