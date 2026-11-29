@@ -27,6 +27,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1747,10 +1748,18 @@ libinput_tablet_tool_get_user_data(struct libinput_tablet_tool *tool)
 	return tool->user_data;
 }
 
+static inline void
+refcount_inc(int *refcount)
+{
+	if (*refcount == INT_MAX)
+		abort();
+	(*refcount)++;
+}
+
 LIBINPUT_EXPORT struct libinput_tablet_tool *
 libinput_tablet_tool_ref(struct libinput_tablet_tool *tool)
 {
-	tool->refcount++;
+	refcount_inc(&tool->refcount);
 	return tool;
 }
 
@@ -1953,7 +1962,7 @@ libinput_drop_destroyed_sources(struct libinput *libinput)
 LIBINPUT_EXPORT struct libinput *
 libinput_ref(struct libinput *libinput)
 {
-	libinput->refcount++;
+	refcount_inc(&libinput->refcount);
 	return libinput;
 }
 
@@ -2105,7 +2114,7 @@ libinput_seat_init(struct libinput_seat *seat,
 LIBINPUT_EXPORT struct libinput_seat *
 libinput_seat_ref(struct libinput_seat *seat)
 {
-	seat->refcount++;
+	refcount_inc(&seat->refcount);
 	return seat;
 }
 
@@ -2172,7 +2181,7 @@ libinput_device_init(struct libinput_device *device, struct libinput_seat *seat)
 LIBINPUT_EXPORT struct libinput_device *
 libinput_device_ref(struct libinput_device *device)
 {
-	device->refcount++;
+	refcount_inc(&device->refcount);
 	return device;
 }
 
@@ -3608,7 +3617,7 @@ libinput_tablet_pad_mode_group_button_is_toggle(
 LIBINPUT_EXPORT struct libinput_tablet_pad_mode_group *
 libinput_tablet_pad_mode_group_ref(struct libinput_tablet_pad_mode_group *group)
 {
-	group->refcount++;
+	refcount_inc(&group->refcount);
 	return group;
 }
 
@@ -3936,7 +3945,7 @@ libinput_event_tablet_pad_get_base_event(struct libinput_event_tablet_pad *event
 LIBINPUT_EXPORT struct libinput_device_group *
 libinput_device_group_ref(struct libinput_device_group *group)
 {
-	group->refcount++;
+	refcount_inc(&group->refcount);
 	return group;
 }
 
