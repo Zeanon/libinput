@@ -481,6 +481,7 @@ struct tp_dispatch {
 		enum libinput_config_tap_button_map want_map;
 
 		bool drag_enabled;
+		size_t max_drag_fingers;
 		enum libinput_config_drag_lock_state drag_lock;
 
 		unsigned int nfingers_down; /* number of fingers down for tapping (excl.

@@ -1533,6 +1533,16 @@ litest_disable_tap_drag(struct libinput_device *device)
 		LIBINPUT_CONFIG_DRAG_DISABLED));
 }
 
+static inline void
+litest_enable_multi_finger_tap_drag(
+	struct libinput_device *device,
+	enum libinput_config_multi_finger_drag_state enabled)
+{
+	litest_assert_config(
+		libinput_device_config_tap_set_multi_finger_drag_enabled(device,
+									 enabled));
+}
+
 static inline bool
 litest_has_2fg_scroll(struct litest_device *dev)
 {

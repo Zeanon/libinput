@@ -458,7 +458,7 @@ tp_tap_touch2_release_handle_event(struct tp_dispatch *tp,
 			      tp->tap.saved_press_time,
 			      2,
 			      LIBINPUT_BUTTON_STATE_PRESSED);
-		if (tp->tap.drag_enabled) {
+		if (tp->tap.drag_enabled && tp->tap.max_drag_fingers >= 2) {
 			tp->tap.state = TAP_STATE_2FGTAP_TAPPED;
 			tp_tap_set_drag_timer(tp, time, 2);
 		} else {
@@ -674,7 +674,7 @@ tp_tap_touch3_release2_handle_event(struct tp_dispatch *tp,
 			      tp->tap.saved_press_time,
 			      3,
 			      LIBINPUT_BUTTON_STATE_PRESSED);
-		if (tp->tap.drag_enabled) {
+		if (tp->tap.drag_enabled && tp->tap.max_drag_fingers >= 3) {
 			tp->tap.state = TAP_STATE_3FGTAP_TAPPED;
 			tp_tap_set_drag_timer(tp, time, 3);
 		} else {
@@ -725,7 +725,7 @@ tp_tap_touch3_release2_handle_event(struct tp_dispatch *tp,
 			      tp->tap.saved_press_time,
 			      2,
 			      LIBINPUT_BUTTON_STATE_PRESSED);
-		if (tp->tap.drag_enabled) {
+		if (tp->tap.drag_enabled && tp->tap.max_drag_fingers >= 2) {
 			/* Resetting the timer to the appropriate delay
 			 * for a two-finger tap would be ideal, but the
 			 * timestamp of the last real finger release is lost,
@@ -1551,6 +1551,68 @@ tp_tap_config_get_default_drag_enabled(struct libinput_device *device)
 }
 
 static enum libinput_config_status
+tp_tap_config_set_multi_finger_drag_enabled(
+	struct libinput_device *device,
+	enum libinput_config_multi_finger_drag_state enabled)
+{
+	struct evdev_dispatch *dispatch = evdev_device(device)->dispatch;
+	struct tp_dispatch *tp = tp_dispatch(dispatch);
+
+	switch (enabled) {
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY:
+		tp->tap.max_drag_fingers = 1;
+		break;
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER:
+		tp->tap.max_drag_fingers = 2;
+		break;
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER:
+		tp->tap.max_drag_fingers = 3;
+		break;
+	}
+
+	return LIBINPUT_CONFIG_STATUS_SUCCESS;
+}
+
+static enum libinput_config_multi_finger_drag_state
+tp_tap_config_get_multi_finger_drag_enabled(struct libinput_device *device)
+{
+	struct evdev_dispatch *dispatch = evdev_device(device)->dispatch;
+	struct tp_dispatch *tp = tp_dispatch(dispatch);
+
+	switch (tp->tap.max_drag_fingers) {
+	case 1:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+	case 2:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER;
+	case 3:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER;
+	}
+	return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+}
+
+static inline size_t
+tp_multi_finger_drag_default(struct evdev_device *device)
+{
+	return 3;
+}
+
+static enum libinput_config_multi_finger_drag_state
+tp_tap_config_get_default_multi_finger_drag_enabled(struct libinput_device *device)
+{
+	struct evdev_device *evdev = evdev_device(device);
+
+	switch (tp_multi_finger_drag_default(evdev)) {
+	case 1:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+	case 2:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER;
+	case 3:
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER;
+	}
+	return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+}
+
+static enum libinput_config_status
 tp_tap_config_set_draglock_enabled(struct libinput_device *device,
 				   enum libinput_config_drag_lock_state enabled)
 {
@@ -1601,6 +1663,12 @@ tp_init_tap(struct tp_dispatch *tp)
 	tp->tap.config.get_drag_enabled = tp_tap_config_get_drag_enabled;
 	tp->tap.config.get_default_drag_enabled =
 		tp_tap_config_get_default_drag_enabled;
+	tp->tap.config.set_multi_finger_drag_enabled =
+		tp_tap_config_set_multi_finger_drag_enabled;
+	tp->tap.config.get_multi_finger_drag_enabled =
+		tp_tap_config_get_multi_finger_drag_enabled;
+	tp->tap.config.get_default_multi_finger_drag_enabled =
+		tp_tap_config_get_default_multi_finger_drag_enabled;
 	tp->tap.config.set_draglock_enabled = tp_tap_config_set_draglock_enabled;
 	tp->tap.config.get_draglock_enabled = tp_tap_config_get_draglock_enabled;
 	tp->tap.config.get_default_draglock_enabled =
@@ -1612,6 +1680,7 @@ tp_init_tap(struct tp_dispatch *tp)
 	tp->tap.map = LIBINPUT_CONFIG_TAP_MAP_LRM;
 	tp->tap.want_map = tp->tap.map;
 	tp->tap.drag_enabled = tp_drag_default(tp->device);
+	tp->tap.max_drag_fingers = tp_multi_finger_drag_default(tp->device);
 	tp->tap.drag_lock = tp_drag_lock_default(tp->device);
 
 	struct evdev_device *device = tp->device;

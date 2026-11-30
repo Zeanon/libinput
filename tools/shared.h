@@ -44,6 +44,7 @@ enum configuration_options {
 	OPT_TAP_MAP,
 	OPT_DRAG_ENABLE,
 	OPT_DRAG_DISABLE,
+	OPT_MULTI_FINGER_DRAG_ENABLE,
 	OPT_DRAG_LOCK_ENABLE,
 	OPT_DRAG_LOCK_DISABLE,
 	OPT_NATURAL_SCROLL_ENABLE,
@@ -94,6 +95,7 @@ enum configuration_options {
 	{ "disable-tap",               no_argument,       0, OPT_TAP_DISABLE }, \
 	{ "enable-drag",               no_argument,       0, OPT_DRAG_ENABLE }, \
 	{ "disable-drag",              no_argument,       0, OPT_DRAG_DISABLE }, \
+	{ "enable-multi-finger-drag",  required_argument, 0, OPT_MULTI_FINGER_DRAG_ENABLE }, \
 	{ "enable-drag-lock",          optional_argument, 0, OPT_DRAG_LOCK_ENABLE }, \
 	{ "disable-drag-lock",         no_argument,       0, OPT_DRAG_LOCK_DISABLE }, \
 	{ "enable-natural-scrolling",  no_argument,       0, OPT_NATURAL_SCROLL_ENABLE }, \
@@ -163,6 +165,7 @@ struct tools_options {
 
 	int tapping;
 	int drag;
+	int multi_finger_drag;
 	int drag_lock;
 	int natural_scroll;
 	int left_handed;

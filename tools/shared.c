@@ -119,6 +119,7 @@ tools_init_options(struct tools_options *options)
 	options->tapping = -1;
 	options->tap_map = -1;
 	options->drag = -1;
+	options->multi_finger_drag = -1;
 	options->drag_lock = -1;
 	options->natural_scroll = -1;
 	options->left_handed = -1;
@@ -190,6 +191,25 @@ tools_parse_option(int option, const char *optarg, struct tools_options *options
 		break;
 	case OPT_DRAG_DISABLE:
 		options->drag = 0;
+		break;
+	case OPT_MULTI_FINGER_DRAG_ENABLE:
+		if (!optarg)
+			return 1;
+		if (streq(optarg, "single_fg_only"))
+			options->multi_finger_drag =
+				LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+		else if (streq(optarg, "single_and_two_fg"))
+			options->multi_finger_drag =
+				LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER;
+		else if (streq(optarg, "single_two_three_fg"))
+			options->multi_finger_drag =
+				LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER;
+		else {
+			fprintf(stderr,
+				"Invalid --enable-multi-finger-drag\n"
+				"Valid options: single_fg_only|single_and_two_fg|single_two_three_fg\n");
+			return 1;
+		}
 		break;
 	case OPT_DRAG_LOCK_ENABLE:
 		if (optarg) {
@@ -752,6 +772,10 @@ tools_device_apply_config(struct libinput_device *device, struct tools_options *
 		libinput_device_config_tap_set_button_map(device, options->tap_map);
 	if (options->drag != -1)
 		libinput_device_config_tap_set_drag_enabled(device, options->drag);
+	if (options->multi_finger_drag != -1)
+		libinput_device_config_tap_set_multi_finger_drag_enabled(
+			device,
+			options->multi_finger_drag);
 	if (options->drag_lock != -1)
 		libinput_device_config_tap_set_drag_lock_enabled(device,
 								 options->drag_lock);

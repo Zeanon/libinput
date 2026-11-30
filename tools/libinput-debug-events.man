@@ -65,6 +65,9 @@ This option is not affected by the \fB\-\-apply-to="pattern"\fR option.
 .B \-\-enable-drag|\-\-disable\-drag
 Enable or disable tap-and-drag
 .TP 8
+.B \-\-enable\-multi\-finger\-drag=[single_fg_only|single_and_two_fg|single_two_three_fg]
+Enable multi finger tap-and-drag in specified mode
+.TP 8
 .B \-\-enable\-drag\-lock|\-\-disable\-drag\-lock
 Enable (in timeout mode) or disable drag-lock
 .B \-\-enable\-drag\-lock=[sticky|timeout]

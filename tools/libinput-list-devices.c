@@ -79,6 +79,24 @@ drag_default(struct libinput_device *device)
 }
 
 static const char *
+multi_finger_drag_default(struct libinput_device *device)
+{
+	if (!libinput_device_config_tap_get_finger_count(device))
+		return "n/a";
+
+	switch (libinput_device_config_tap_get_default_multi_finger_drag_enabled(
+		device)) {
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY:
+		return "single_fg_only";
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER:
+		return "single_and_two_fg";
+	case LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER:
+		return "single_two_three_fg";
+	}
+	return "n/a";
+}
+
+static const char *
 draglock_default(struct libinput_device *device)
 {
 	if (!libinput_device_config_tap_get_finger_count(device))
@@ -559,6 +577,9 @@ print_device_notify(struct libinput_event *ev)
 
 	print_aligned("Tap-to-click", "%s", tap_default(dev));
 	print_aligned("Tap-and-drag", "%s", drag_default(dev));
+	print_aligned("Multi finger tap-and-drag ",
+		      "%s",
+		      multi_finger_drag_default(dev));
 	print_aligned("Tap button map", "%s", tap_button_map(dev));
 	print_aligned("Tap drag lock", "%s", draglock_default(dev));
 	print_aligned("Left-handed", "%s", left_handed_default(dev));
