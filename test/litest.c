@@ -3852,7 +3852,10 @@ _litest_assert_event_type_not_one_of(struct libinput_event *event,
 }
 
 void
-_litest_assert_empty_queue(struct libinput *li, const char *func, int line)
+_litest_assert_empty_queue(struct libinput *li,
+			   const char *file,
+			   const char *func,
+			   int line)
 {
 	bool empty_queue = true;
 	struct libinput_event *event;
@@ -3867,7 +3870,7 @@ _litest_assert_empty_queue(struct libinput *li, const char *func, int line)
 		libinput_dispatch(li);
 	}
 
-	litest_assert(empty_queue);
+	litest_assert_at(empty_queue, file, line, func);
 }
 
 static struct libevdev_uinput *

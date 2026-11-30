@@ -158,12 +158,15 @@ litest_fail_comparison_str(const char *file,
 			   const char * astr,
 			   const char *bstr);
 
-#define litest_assert(cond) \
+#define litest_assert_at(cond, file_, line_, func_) \
 	do { \
 		if (!(cond)) \
-			litest_fail_condition(__FILE__, __LINE__, __func__, \
+			litest_fail_condition(file_, line_, func_, \
 					      #cond, NULL); \
 	} while(0)
+
+#define litest_assert(cond) \
+	litest_assert_at(cond, __FILE__, __LINE__, __func__)
 
 #define litest_assert_msg(cond, ...) \
 	do { \
@@ -1148,10 +1151,13 @@ _litest_assert_event_type_not_one_of(struct libinput_event *event,
 				     ...);
 
 #define litest_assert_empty_queue(li_) \
-	_litest_assert_empty_queue(li_, __func__, __LINE__)
+	_litest_assert_empty_queue(li_, __FILE__, __func__, __LINE__)
 
 void
-_litest_assert_empty_queue(struct libinput *li, const char *func, int line);
+_litest_assert_empty_queue(struct libinput *li,
+			   const char *file,
+			   const char *func,
+			   int line);
 
 void
 litest_assert_touch_sequence(struct libinput *li);
