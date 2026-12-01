@@ -65,6 +65,9 @@ This option is not affected by the \fB\-\-apply-to="pattern"\fR option.
 .B \-\-enable-drag|\-\-disable\-drag
 Enable or disable tap-and-drag
 .TP 8
+.B \-\-enable\-multi\-finger\-drag=[single_fg_only|single_and_two_fg|single_two_three_fg]
+Enable multi finger tap-and-drag in specified mode
+.TP 8
 .B \-\-enable\-drag\-lock|\-\-disable\-drag\-lock
 Enable (in timeout mode) or disable drag-lock
 .B \-\-enable\-drag\-lock=[sticky|timeout]
@@ -98,6 +101,19 @@ coordinates must be in the range [0.0, 1.0].
 .B \-\-set\-calibration="1.0 0.0 0.0 0.0 1.0 0.0"
 Set the first 6 elements of a 3x3 matrix to use for calibration. The third row of the
 matrix is always "0.0 0.0 0.1".
+.TP 8
+.B \-\-set\-click\-lock\-buttons=[none|<button>[,<button>...]]
+Set the buttons that click lock can lock to the given comma-separated list
+of button codes, e.g. BTN_LEFT,BTN_RIGHT, or to none
+.TP 8
+.B \-\-set\-click\-lock\-mode=[disabled|timeout]
+Set the desired click lock mode
+.TP 8
+.B \-\-set\-click\-lock\-threshold=<mm>
+Set the click lock motion threshold in mm.
+.TP 8
+.B \-\-set\-click\-lock\-timeout=<ms>
+Set the click lock timeout in ms.
 .TP 8
 .B \-\-set\-click\-method=[none|clickfinger|buttonareas]
 Set the desired click method

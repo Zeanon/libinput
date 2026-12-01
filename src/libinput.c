@@ -27,6 +27,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,6 +82,7 @@ ASSERT_INT_SIZE(enum libinput_config_middle_emulation_state);
 ASSERT_INT_SIZE(enum libinput_config_scroll_method);
 ASSERT_INT_SIZE(enum libinput_config_dwt_state);
 ASSERT_INT_SIZE(enum libinput_config_dwtp_state);
+ASSERT_INT_SIZE(enum libinput_config_click_lock_mode);
 
 static inline const char *
 event_type_to_str(enum libinput_event_type type)
@@ -1747,10 +1749,18 @@ libinput_tablet_tool_get_user_data(struct libinput_tablet_tool *tool)
 	return tool->user_data;
 }
 
+static inline void
+refcount_inc(int *refcount)
+{
+	if (*refcount == INT_MAX)
+		abort();
+	(*refcount)++;
+}
+
 LIBINPUT_EXPORT struct libinput_tablet_tool *
 libinput_tablet_tool_ref(struct libinput_tablet_tool *tool)
 {
-	tool->refcount++;
+	refcount_inc(&tool->refcount);
 	return tool;
 }
 
@@ -1953,7 +1963,7 @@ libinput_drop_destroyed_sources(struct libinput *libinput)
 LIBINPUT_EXPORT struct libinput *
 libinput_ref(struct libinput *libinput)
 {
-	libinput->refcount++;
+	refcount_inc(&libinput->refcount);
 	return libinput;
 }
 
@@ -2105,7 +2115,7 @@ libinput_seat_init(struct libinput_seat *seat,
 LIBINPUT_EXPORT struct libinput_seat *
 libinput_seat_ref(struct libinput_seat *seat)
 {
-	seat->refcount++;
+	refcount_inc(&seat->refcount);
 	return seat;
 }
 
@@ -2172,7 +2182,7 @@ libinput_device_init(struct libinput_device *device, struct libinput_seat *seat)
 LIBINPUT_EXPORT struct libinput_device *
 libinput_device_ref(struct libinput_device *device)
 {
-	device->refcount++;
+	refcount_inc(&device->refcount);
 	return device;
 }
 
@@ -3618,7 +3628,7 @@ libinput_tablet_pad_mode_group_button_is_toggle(
 LIBINPUT_EXPORT struct libinput_tablet_pad_mode_group *
 libinput_tablet_pad_mode_group_ref(struct libinput_tablet_pad_mode_group *group)
 {
-	group->refcount++;
+	refcount_inc(&group->refcount);
 	return group;
 }
 
@@ -3946,7 +3956,7 @@ libinput_event_tablet_pad_get_base_event(struct libinput_event_tablet_pad *event
 LIBINPUT_EXPORT struct libinput_device_group *
 libinput_device_group_ref(struct libinput_device_group *group)
 {
-	group->refcount++;
+	refcount_inc(&group->refcount);
 	return group;
 }
 
@@ -4147,6 +4157,43 @@ libinput_device_config_tap_get_default_drag_enabled(struct libinput_device *devi
 		return LIBINPUT_CONFIG_DRAG_DISABLED;
 
 	return device->config.tap->get_default_drag_enabled(device);
+}
+
+LIBINPUT_EXPORT enum libinput_config_status
+libinput_device_config_tap_set_multi_finger_drag_enabled(
+	struct libinput_device *device,
+	enum libinput_config_multi_finger_drag_state enable)
+{
+	if (enable != LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY &&
+	    enable != LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_AND_TWO_FINGER &&
+	    enable != LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_TWO_THREE_FINGER)
+		return LIBINPUT_CONFIG_STATUS_INVALID;
+
+	if (libinput_device_config_tap_get_finger_count(device) == 0)
+		return enable == LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY
+			       ? LIBINPUT_CONFIG_STATUS_SUCCESS
+			       : LIBINPUT_CONFIG_STATUS_UNSUPPORTED;
+
+	return device->config.tap->set_multi_finger_drag_enabled(device, enable);
+}
+
+LIBINPUT_EXPORT enum libinput_config_multi_finger_drag_state
+libinput_device_config_tap_get_multi_finger_drag_enabled(struct libinput_device *device)
+{
+	if (libinput_device_config_tap_get_finger_count(device) == 0)
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+
+	return device->config.tap->get_multi_finger_drag_enabled(device);
+}
+
+LIBINPUT_EXPORT enum libinput_config_multi_finger_drag_state
+libinput_device_config_tap_get_default_multi_finger_drag_enabled(
+	struct libinput_device *device)
+{
+	if (libinput_device_config_tap_get_finger_count(device) == 0)
+		return LIBINPUT_CONFIG_MULTI_FINGER_DRAG_SINGLE_FINGER_ONLY;
+
+	return device->config.tap->get_default_multi_finger_drag_enabled(device);
 }
 
 LIBINPUT_EXPORT enum libinput_config_status
@@ -5100,6 +5147,166 @@ libinput_device_config_rotation_get_default_angle(struct libinput_device *device
 		return 0;
 
 	return device->config.rotation->get_default_angle(device);
+}
+
+LIBINPUT_EXPORT uint32_t
+libinput_device_config_click_lock_get_modes(struct libinput_device *device)
+{
+	if (device->config.click_lock)
+		return device->config.click_lock->get_modes(device);
+
+	return 0;
+}
+
+LIBINPUT_EXPORT enum libinput_config_status
+libinput_device_config_click_lock_set_mode(struct libinput_device *device,
+					   enum libinput_config_click_lock_mode mode)
+{
+	/* Check mode is a single valid mode */
+	switch (mode) {
+	case LIBINPUT_CONFIG_CLICK_LOCK_DISABLED:
+	case LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT:
+		break;
+	default:
+		return LIBINPUT_CONFIG_STATUS_INVALID;
+	}
+
+	if ((libinput_device_config_click_lock_get_modes(device) & mode) != mode)
+		return LIBINPUT_CONFIG_STATUS_UNSUPPORTED;
+
+	if (device->config.click_lock)
+		return device->config.click_lock->set_mode(device, mode);
+
+	/* mode must be _DISABLED to get here */
+	return LIBINPUT_CONFIG_STATUS_SUCCESS;
+}
+
+LIBINPUT_EXPORT enum libinput_config_click_lock_mode
+libinput_device_config_click_lock_get_mode(struct libinput_device *device)
+{
+	if (device->config.click_lock)
+		return device->config.click_lock->get_mode(device);
+
+	return LIBINPUT_CONFIG_CLICK_LOCK_DISABLED;
+}
+
+LIBINPUT_EXPORT enum libinput_config_click_lock_mode
+libinput_device_config_click_lock_get_default_mode(struct libinput_device *device)
+{
+	if (device->config.click_lock)
+		return device->config.click_lock->get_default_mode(device);
+
+	return LIBINPUT_CONFIG_CLICK_LOCK_DISABLED;
+}
+
+LIBINPUT_EXPORT enum libinput_config_status
+libinput_device_config_click_lock_set_timeout(struct libinput_device *device,
+					      uint32_t millis)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return LIBINPUT_CONFIG_STATUS_UNSUPPORTED;
+
+	usec_t timeout = usec_from_millis(millis);
+	return device->config.click_lock->set_timeout(device, timeout);
+}
+
+LIBINPUT_EXPORT uint32_t
+libinput_device_config_click_lock_get_timeout(struct libinput_device *device)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0;
+
+	return usec_to_millis(device->config.click_lock->get_timeout(device));
+}
+
+LIBINPUT_EXPORT uint32_t
+libinput_device_config_click_lock_get_default_timeout(struct libinput_device *device)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0;
+
+	return usec_to_millis(device->config.click_lock->get_default_timeout(device));
+}
+
+LIBINPUT_EXPORT enum libinput_config_status
+libinput_device_config_click_lock_set_buttons(struct libinput_device *device,
+					      const uint32_t *buttons,
+					      size_t nbuttons)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return LIBINPUT_CONFIG_STATUS_UNSUPPORTED;
+
+	if (!buttons && nbuttons > 0)
+		return LIBINPUT_CONFIG_STATUS_INVALID;
+
+	return device->config.click_lock->set_buttons(device, buttons, nbuttons);
+}
+
+LIBINPUT_EXPORT size_t
+libinput_device_config_click_lock_get_buttons(struct libinput_device *device,
+					      uint32_t *buttons,
+					      size_t nbuttons)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0;
+
+	if (!buttons)
+		return 0;
+
+	return device->config.click_lock->get_buttons(device, buttons, nbuttons);
+}
+
+LIBINPUT_EXPORT size_t
+libinput_device_config_click_lock_get_default_buttons(struct libinput_device *device,
+						      uint32_t *buttons,
+						      size_t nbuttons)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0;
+
+	if (!buttons)
+		return 0;
+
+	return device->config.click_lock->get_default_buttons(device,
+							      buttons,
+							      nbuttons);
+}
+
+LIBINPUT_EXPORT enum libinput_config_status
+libinput_device_config_click_lock_set_threshold(struct libinput_device *device,
+						double mm)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return LIBINPUT_CONFIG_STATUS_UNSUPPORTED;
+
+	return device->config.click_lock->set_threshold(device, mm);
+}
+
+LIBINPUT_EXPORT double
+libinput_device_config_click_lock_get_threshold(struct libinput_device *device)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0.0;
+
+	return device->config.click_lock->get_threshold(device);
+}
+
+LIBINPUT_EXPORT double
+libinput_device_config_click_lock_get_default_threshold(struct libinput_device *device)
+{
+	if ((libinput_device_config_click_lock_get_modes(device) &
+	     LIBINPUT_CONFIG_CLICK_LOCK_TIMEOUT) == 0)
+		return 0.0;
+
+	return device->config.click_lock->get_default_threshold(device);
 }
 
 LIBINPUT_EXPORT int

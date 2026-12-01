@@ -286,6 +286,7 @@ struct tp_touch {
 		struct {
 			enum tp_circular_scroll_touch_state state;
 			double prev_angle; /* radians, from center */
+			bool is_scrolling; /* true after the first scroll event */
 		} circular;
 	} scroll;
 
@@ -502,6 +503,7 @@ struct tp_dispatch {
 		enum libinput_config_tap_button_map want_map;
 
 		bool drag_enabled;
+		size_t max_drag_fingers;
 		enum libinput_config_drag_lock_state drag_lock;
 
 		unsigned int nfingers_down; /* number of fingers down for tapping (excl.
