@@ -625,6 +625,19 @@ vm-tap-drag-no-libwacom:
   variables:
     MESON_ARGS: '-Dlibwacom=false'
 
+vm-tap-multitap-drag:
+  extends:
+    - .fedora:43@test-suite-vm
+  variables:
+    SUITE_NAMES: 'touchpad_tap_multitap_drag'
+
+vm-tap-multitap-drag-no-libwacom:
+  extends:
+    - vm-tap-multitap-drag
+  stage: test-suite-no-libwacom
+  variables:
+    MESON_ARGS: '-Dlibwacom=false'
+
 vm-tap-palm:
   extends:
     - .fedora:43@test-suite-vm
@@ -838,6 +851,19 @@ vm-valgrind-tap-drag:
   stage: valgrind
   extends:
     - vm-tap-drag
+    - .policy-retry-on-failure
+  variables:
+    MESON_TEST_ARGS: '--setup=valgrind'
+    LITEST_JOBS: 0
+  retry:
+    max: 2
+  rules:
+    - if: $GITLAB_USER_LOGIN != "marge-bot"
+
+vm-valgrind-tap-multitap-drag:
+  stage: valgrind
+  extends:
+    - vm-tap-multitap-drag
     - .policy-retry-on-failure
   variables:
     MESON_TEST_ARGS: '--setup=valgrind'
@@ -1154,6 +1180,7 @@ check-test-suites:
         libinput-test-suite-touchpad_dwt
         libinput-test-suite-touchpad_tap
         libinput-test-suite-touchpad_tap_drag
+        libinput-test-suite-touchpad_tap_multitap_drag
         libinput-test-suite-touchpad_tap_palm
         libinput-test-suite-touchpad_buttons
         libinput-test-suite-tablet
