@@ -165,6 +165,9 @@ test_suites:
   - name: tap-drag
     suites:
       - touchpad_tap_drag
+  - name: tap-multitap-drag
+    suites:
+      - touchpad_tap_multitap_drag
   - name: tap-palm
     suites:
       - touchpad_tap_palm

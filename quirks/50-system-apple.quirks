@@ -65,6 +65,7 @@ AttrTouchSizeRange=20:10
 AttrPalmSizeThreshold=900
 AttrThumbSizeThreshold=800
 AttrPalmPressureThreshold=190
+AttrTouchpadHysteresis=0
 
 [Apple Magic Trackpad v2 (new vendor ID)]
 MatchVendor=0x004C
@@ -74,6 +75,7 @@ AttrTouchSizeRange=20:10
 AttrPalmSizeThreshold=900
 AttrThumbSizeThreshold=800
 AttrPalmPressureThreshold=190
+AttrTouchpadHysteresis=0
 
 [Apple Magic Trackpad v2 Bluetooth (2024)]
 MatchVendor=0x004C

@@ -1126,6 +1126,7 @@ if get_option('tests')
 		'touchpad_palm',
 		'touchpad_tap',
 		'touchpad_tap_drag',
+		'touchpad_tap_multitap_drag',
 		'touchpad_tap_palm',
 		'trackball',
 		'trackpoint',
