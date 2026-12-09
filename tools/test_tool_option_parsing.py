@@ -220,7 +220,7 @@ options = {
         "set-click-method": ["none", "clickfinger", "buttonareas"],
         "set-scroll-method": ["none", "twofinger", "edge", "button", "circular"],
         "set-profile": ["adaptive", "flat", "custom"],
-        "set-tap-map": ["lrm", "lmr"],
+        "set-tap-map": ["lrm", "lmr", "lrn"],
         "set-clickfinger-map": ["lrm", "lmr"],
         "enable-drag-lock": ["sticky", "timeout"],
         "set-sendevents": ["disabled", "enabled", "disabled-on-external-mouse"],

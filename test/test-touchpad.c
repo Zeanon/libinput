@@ -139,9 +139,16 @@ START_TEST(touchpad_2fg_scroll)
 {
 	struct litest_device *dev = litest_current_device();
 	struct libinput *li = dev->libinput;
+	enum libinput_config_tap_button_map map =
+		litest_test_param_get_i32(test_env->params, "map");
 
 	if (!litest_has_2fg_scroll(dev))
 		return LITEST_NOT_APPLICABLE;
+
+	if (map == LIBINPUT_CONFIG_TAP_MAP_LRN) {
+		litest_enable_tap(dev->libinput_device);
+		litest_set_tap_map(dev->libinput_device, map);
+	}
 
 	litest_enable_2fg_scroll(dev);
 	litest_disable_hold_gestures(dev->libinput_device);
@@ -8008,7 +8015,10 @@ TEST_COLLECTION(touchpad)
 	litest_add(touchpad_1fg_motion, LITEST_TOUCHPAD, LITEST_ANY);
 	litest_add(touchpad_2fg_no_motion, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH);
 
-	litest_add(touchpad_2fg_scroll, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT);
+	litest_with_parameters(params, "map", 'I', 2, litest_named_i32(LIBINPUT_CONFIG_TAP_MAP_LRM, "LRM"),
+						      litest_named_i32(LIBINPUT_CONFIG_TAP_MAP_LRN, "LRN")) {
+		litest_add_parametrized(touchpad_2fg_scroll, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT, params);
+	}
 	litest_add(touchpad_2fg_scroll_initially_diagonal, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT);
 	litest_add(touchpad_2fg_scroll_axis_lock, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT);
 	litest_add(touchpad_2fg_scroll_axis_lock_switch, LITEST_TOUCHPAD, LITEST_SINGLE_TOUCH|LITEST_SEMI_MT);

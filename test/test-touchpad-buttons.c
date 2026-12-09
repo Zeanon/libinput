@@ -294,12 +294,18 @@ START_TEST(touchpad_3fg_clickfinger)
 
 	enum libinput_config_clickfinger_button_map map =
 		litest_test_param_get_i32(test_env->params, "map");
+	enum libinput_config_tap_button_map tap_map =
+		litest_test_param_get_i32(test_env->params, "tap-map");
 
 	if (litest_slot_count(dev) < 3)
 		return LITEST_NOT_APPLICABLE;
 
 	litest_enable_clickfinger(dev);
 	litest_set_clickfinger_map(dev, map);
+	if (tap_map == LIBINPUT_CONFIG_TAP_MAP_LRN) {
+		litest_enable_tap(dev->libinput_device);
+		litest_set_tap_map(dev->libinput_device, tap_map);
+	}
 
 	switch (map) {
 	case LIBINPUT_CONFIG_CLICKFINGER_MAP_LRM:
@@ -2058,11 +2064,16 @@ TEST_COLLECTION(touchpad_buttons)
 	litest_with_parameters(params, "map", 'I', 2, litest_named_i32(LIBINPUT_CONFIG_CLICKFINGER_MAP_LRM, "LRM"),
 						      litest_named_i32(LIBINPUT_CONFIG_CLICKFINGER_MAP_LMR, "LMR")) {
 		litest_add_parametrized(touchpad_2fg_clickfinger, LITEST_CLICKPAD, LITEST_ANY, params);
-		litest_add_parametrized(touchpad_3fg_clickfinger, LITEST_CLICKPAD, LITEST_ANY, params);
 		litest_add_parametrized(touchpad_3fg_clickfinger_btntool, LITEST_CLICKPAD, LITEST_ANY, params);
 		litest_add_parametrized(touchpad_2fg_clickfinger_distance, LITEST_CLICKPAD, LITEST_ANY, params);
 		litest_add_parametrized(touchpad_3fg_clickfinger_distance, LITEST_CLICKPAD, LITEST_ANY, params);
 		litest_add_parametrized(touchpad_3fg_clickfinger_distance_btntool, LITEST_CLICKPAD, LITEST_ANY, params);
+	}
+	litest_with_parameters(params, "map", 'I', 2, litest_named_i32(LIBINPUT_CONFIG_CLICKFINGER_MAP_LRM, "LRM"),
+						      litest_named_i32(LIBINPUT_CONFIG_CLICKFINGER_MAP_LMR, "LMR"),
+				      "tap-map", 'I', 2, litest_named_i32(LIBINPUT_CONFIG_TAP_MAP_LRM, "LRM"),
+							  litest_named_i32(LIBINPUT_CONFIG_TAP_MAP_LRN, "LRN")) {
+		litest_add_parametrized(touchpad_3fg_clickfinger, LITEST_CLICKPAD, LITEST_ANY, params);
 	}
 
 	litest_add_for_device(touchpad_2fg_clickfinger_bottom, LITEST_SYNAPTICS_TOPBUTTONPAD);

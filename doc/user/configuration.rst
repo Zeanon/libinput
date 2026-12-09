@@ -35,9 +35,10 @@ options exposed by libinput are:
 - a toggle to enable/disable tapping
 - a toggle to enable/disable tap-and-drag, see :ref:`tapndrag`.
 - a toggle to enable/disable tap-and-drag drag lock, see :ref:`tapndrag`
-- The default order is 1, 2, 3 finger tap mapping to left, right, middle
-  click, respectively. This order can be changed to left, middle, right click,
-  respectively.
+- One-, two- and three-finger taps map to left, right and middle click by
+  default. Other mappings are left/middle/right and left/right/none.
+  Left/right/none disables three-finger tap and its tap-and-drag while keeping
+  one- and two-finger taps.
 
 Tapping is usually available on touchpads and the touchpad part of external
 graphics tablets. Tapping is usually **not** available on touch screens,

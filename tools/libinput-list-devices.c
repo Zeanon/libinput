@@ -61,6 +61,8 @@ tap_button_map(struct libinput_device *device)
 		return "left/right/middle";
 	case LIBINPUT_CONFIG_TAP_MAP_LMR:
 		return "left/middle/right";
+	case LIBINPUT_CONFIG_TAP_MAP_LRN:
+		return "left/right/none";
 	}
 
 	return "<invalid value>";

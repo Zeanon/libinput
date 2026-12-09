@@ -169,8 +169,11 @@ via the \fB\-\-apply-to="pattern"\fR option.
 Set pointer acceleration speed. The allowed range is [-1, 1].
 This only applies to the flat or adaptive profile.
 .TP 8
-.B \-\-set\-tap\-map=[lrm|lmr]
-Set button mapping for tapping
+.B \-\-set\-tap\-map=[lrm|lmr|lrn]
+Set button mapping for tapping. With
+.BR lrn ,
+one and two fingers tap for left and right click, respectively, and a
+three-finger tap produces no button event.
 .SH NOTES
 .PP
 Events shown by this tool may not correspond to the events seen by a

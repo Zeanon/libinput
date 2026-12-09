@@ -149,6 +149,24 @@
       punting the effort to an AI.
     status: "close"
 
+.too_ai: &too_ai
+  name: "Written for AI, not humans"
+  conditions:
+    labels:
+      - "bugbot::too-ai"
+  actions:
+    remove_labels:
+      - "bugbot::too-ai"
+    comment: |
+      This issue or merge request looks like it was written by AI for AI. The
+      libinput maintainers are human and deciphering prose written for
+      AIs is not an efficient use of their time.
+
+      Please *manually* rewrite this issue or MR or re-file it with a
+      human-written description. It is unlikely that the maintainers will
+      spend more time on this issue until resolved, there are hundreds of
+      other issues and merge requests that are clamouring for their attention.
+
 resource_rules:
   issues:
     rules:
@@ -241,6 +259,7 @@ resource_rules:
       - *help_needed
       - *fix_formatting
       - *low_effort_ai
+      - *too_ai
   merge_requests:
     rules:
       - name: "Remind contributor of commit rules"
@@ -286,3 +305,4 @@ resource_rules:
       - *help_needed
       - *fix_formatting
       - *low_effort_ai
+      - *too_ai

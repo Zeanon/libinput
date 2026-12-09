@@ -181,22 +181,30 @@ tp_corner_tap(struct tp_dispatch *tp,
 	}
 }
 
-static void
+static bool
 tp_tap_notify(struct tp_dispatch *tp,
 	      usec_t time,
 	      int nfingers,
 	      enum libinput_button_state state)
 {
-	int32_t button;
-	uint32_t button_map[2][3] = {
-		{ EVDEV_BTN_LEFT, EVDEV_BTN_RIGHT, EVDEV_BTN_MIDDLE },
-		{ EVDEV_BTN_LEFT, EVDEV_BTN_MIDDLE, EVDEV_BTN_RIGHT },
+	static const uint32_t button_map[][3] = {
+		[LIBINPUT_CONFIG_TAP_MAP_LRM] = { EVDEV_BTN_LEFT,
+						  EVDEV_BTN_RIGHT,
+						  EVDEV_BTN_MIDDLE },
+		[LIBINPUT_CONFIG_TAP_MAP_LMR] = { EVDEV_BTN_LEFT,
+						  EVDEV_BTN_MIDDLE,
+						  EVDEV_BTN_RIGHT },
+		[LIBINPUT_CONFIG_TAP_MAP_LRN] = { EVDEV_BTN_LEFT, EVDEV_BTN_RIGHT, 0 },
 	};
 
 	assert(tp->tap.map < ARRAY_LENGTH(button_map));
 
 	if (nfingers < 1 || nfingers > 3)
-		return;
+		return false;
+
+	uint32_t button = button_map[tp->tap.map][nfingers - 1];
+	if (!button)
+		return false;
 
 	tp_gesture_cancel(tp, time);
 
@@ -204,8 +212,6 @@ tp_tap_notify(struct tp_dispatch *tp,
 	if (nfingers == 1) {
 		tp_corner_tap(tp, time, state);
 	}
-
-	button = button_map[tp->tap.map][nfingers - 1];
 
 	if (state == LIBINPUT_BUTTON_STATE_PRESSED)
 		tp->tap.buttons_pressed |= bit(nfingers);
@@ -216,6 +222,7 @@ tp_tap_notify(struct tp_dispatch *tp,
 				    time,
 				    evdev_usage_from_uint32_t(button),
 				    state);
+	return true;
 }
 
 static void
@@ -738,10 +745,14 @@ tp_tap_touch3_release2_handle_event(struct tp_dispatch *tp,
 		tp_tap_set_timer(tp, time);
 		break;
 	case TAP_EVENT_RELEASE:
-		tp_tap_notify(tp,
-			      tp->tap.saved_press_time,
-			      3,
-			      LIBINPUT_BUTTON_STATE_PRESSED);
+		if (!tp_tap_notify(tp,
+				   tp->tap.saved_press_time,
+				   3,
+				   LIBINPUT_BUTTON_STATE_PRESSED)) {
+			/* An unmapped tap cannot start a tap-and-drag. */
+			tp->tap.state = TAP_STATE_IDLE;
+			break;
+		}
 		if (tp->tap.drag_enabled && tp->tap.max_drag_fingers >= 3) {
 			tp->tap.state = TAP_STATE_3FGTAP_TAPPED;
 			tp_tap_set_drag_timer(tp, time, 3);
@@ -1458,6 +1469,9 @@ tp_tap_handle_timeout(usec_t time, void *data)
 
 		t->tap.state = TAP_TOUCH_STATE_DEAD;
 	}
+
+	/* Timers run outside the normal touchpad event frame. */
+	tp_tap_post_process_state(tp);
 }
 
 static void
@@ -1487,6 +1501,8 @@ tp_tap_enabled_update(struct tp_dispatch *tp, bool suspended, bool enabled, usec
 		tp->tap.nfingers_down = 0;
 	} else {
 		tp_release_all_taps(tp, time);
+		/* Disabling tapping can release buttons between event frames. */
+		tp_tap_post_process_state(tp);
 	}
 }
 
