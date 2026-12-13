@@ -33,6 +33,13 @@ MatchBus=spi
 MatchVendor=0x05AC
 AttrKeyboardIntegration=internal
 
+[Apple Internal Keyboard (SPI) applespi driver]
+MatchUdevType=keyboard
+MatchBus=spi
+MatchDMIModalias=dmi:*:svnAppleInc.:*
+MatchVendor=0x0000
+AttrKeyboardIntegration=internal
+
 # The Apple MagicMouse has a touchpad built-in but the kernel still
 # emulates a full 2/3 button mouse for us. Ignore anything from the
 # ABS interface
