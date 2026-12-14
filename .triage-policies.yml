@@ -167,6 +167,30 @@
       spend more time on this issue until resolved, there are hundreds of
       other issues and merge requests that are clamouring for their attention.
 
+.needs_plugin: &needs_plugin
+  name: "Needs to be implemented via a plugin"
+  conditions:
+    labels:
+      - "bugbot::needs-plugin"
+  actions:
+    labels:
+      - "wontfix"
+    remove_labels:
+      - "bugbot::needs-plugin"
+    comment: |
+      This issue or merge request looks like it's best served with a
+      [Lua plugin](https://wayland.freedesktop.org/libinput/doc/latest/lua-plugins.html).
+
+      It is too niche or hardware-specific to integrate into libinput proper, even
+      via a quirk. And in many cases, a plugin is actually easier to implement
+      than a properly integrated solution inside libinput.
+
+      If the issue surfaces on multiple devices and we need to ensure they all work
+      correctly out of the box, we can re-visit this issue. If you think the plugin
+      will be useful to others with similar issues, we can merge it as an example plugin
+      in the libinput repository. Until then, I'm closing this issue/MR here.
+    status: "close"
+
 resource_rules:
   issues:
     rules:
@@ -260,6 +284,7 @@ resource_rules:
       - *fix_formatting
       - *low_effort_ai
       - *too_ai
+      - *needs_plugin
   merge_requests:
     rules:
       - name: "Remind contributor of commit rules"
@@ -306,3 +331,4 @@ resource_rules:
       - *fix_formatting
       - *low_effort_ai
       - *too_ai
+      - *needs_plugin

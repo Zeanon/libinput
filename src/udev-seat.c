@@ -243,8 +243,7 @@ udev_input_disable(struct libinput *libinput)
 
 	udev_monitor_unref(input->udev_monitor);
 	input->udev_monitor = NULL;
-	libinput_remove_source(&input->base, input->udev_monitor_source);
-	input->udev_monitor_source = NULL;
+	libinput_remove_source(&input->base, &input->udev_monitor_source);
 
 	udev_input_remove_devices(input);
 }

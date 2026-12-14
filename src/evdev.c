@@ -1174,10 +1174,8 @@ evdev_device_dispatch(void *data)
 		evdev_device_dispatch_frame(libinput, device, frame);
 	}
 
-	if (rc != -EAGAIN && rc != -EINTR) {
-		libinput_remove_source(libinput, device->source);
-		device->source = NULL;
-	}
+	if (rc != -EAGAIN && rc != -EINTR)
+		libinput_remove_source(libinput, &device->source);
 }
 
 static inline bool
@@ -3007,10 +3005,8 @@ evdev_device_suspend(struct evdev_device *device)
 	 * suspension callbacks remove the event listeners. */
 	evdev_notify_suspended_device(device);
 
-	if (device->source) {
-		libinput_remove_source(libinput, device->source);
-		device->source = NULL;
-	}
+	if (device->source)
+		libinput_remove_source(libinput, &device->source);
 
 	if (device->fd != -1) {
 		close_restricted(libinput, device->fd);

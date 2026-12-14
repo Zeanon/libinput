@@ -374,7 +374,10 @@ totem_handle_slot_state(struct totem_dispatch *totem,
 		break;
 	case SLOT_STATE_UPDATE:
 	case SLOT_STATE_END:
-		assert(slot->tool);
+		if (!slot->tool) {
+			slot->state = SLOT_STATE_NONE;
+			return SLOT_STATE_NONE;
+		}
 		break;
 	case SLOT_STATE_NONE:
 		return SLOT_STATE_NONE;

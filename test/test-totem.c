@@ -556,6 +556,38 @@ START_TEST(totem_arbitration_outside_rect)
 }
 END_TEST
 
+START_TEST(totem_proximity_in_out_same_frame)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput *li = dev->libinput;
+
+	litest_drain_events(li);
+
+	/* A tracking ID going down and up within the same event frame */
+	litest_event(dev, EV_ABS, ABS_MT_SLOT, 0);
+	litest_event(dev, EV_ABS, ABS_MT_TRACKING_ID, 1);
+	litest_event(dev, EV_ABS, ABS_MT_TRACKING_ID, -1);
+	litest_event(dev, EV_SYN, SYN_REPORT, 0);
+
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	litest_tablet_proximity_in(dev, 50, 50, NULL);
+	litest_dispatch(li);
+	litest_assert_tablet_proximity_event(li,
+					     LIBINPUT_TABLET_TOOL_PROXIMITY_STATE_IN);
+	litest_assert_tablet_tip_event(li, LIBINPUT_TABLET_TOOL_TIP_DOWN);
+
+	litest_tablet_proximity_out(dev);
+	litest_dispatch(li);
+	litest_assert_tablet_tip_event(li, LIBINPUT_TABLET_TOOL_TIP_UP);
+	litest_assert_tablet_proximity_event(li,
+					     LIBINPUT_TABLET_TOOL_PROXIMITY_STATE_OUT);
+
+	litest_assert_empty_queue(li);
+}
+END_TEST
+
 START_TEST(totem_touch_size_missing_resolution)
 {
 	struct libinput_device *device;
@@ -621,6 +653,7 @@ TEST_COLLECTION(totem)
 	litest_add(totem_size, LITEST_TOTEM, LITEST_ANY);
 	litest_add(totem_button, LITEST_TOTEM, LITEST_ANY);
 	litest_add(totem_button_down_on_init, LITEST_TOTEM, LITEST_ANY);
+	litest_add(totem_proximity_in_out_same_frame, LITEST_TOTEM, LITEST_ANY);
 	litest_add_no_device(totem_button_up_on_delete);
 	litest_add_no_device(totem_touch_size_missing_resolution);
 

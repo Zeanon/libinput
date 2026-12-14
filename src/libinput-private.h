@@ -192,6 +192,15 @@ struct libinput {
 	int epoll_fd;
 	struct list source_destroy_list;
 
+	struct {
+		int read_fd;
+		int write_fd;
+		struct libinput_source *source;
+		bool has_pending;
+		bool is_enabled;
+	} tickle;         /* to tickle our epollfd for emulated events */
+	bool in_dispatch; /* true while inside libinput_dispatch() */
+
 	struct list seat_list;
 
 	struct {
@@ -755,8 +764,8 @@ libinput_add_fd(struct libinput *libinput,
 		libinput_source_dispatch_t dispatch,
 		void *data);
 
-void
-libinput_remove_source(struct libinput *libinput, struct libinput_source *source);
+struct libinput_source *
+libinput_remove_source(struct libinput *libinput, struct libinput_source **source);
 
 int
 open_restricted(struct libinput *libinput, const char *path, int flags);

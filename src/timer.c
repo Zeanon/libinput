@@ -233,7 +233,7 @@ libinput_timer_subsys_destroy(struct libinput *libinput)
 	/* All timer users should have destroyed their timers now */
 	assert(list_empty(&libinput->timer.list));
 
-	libinput_remove_source(libinput, libinput->timer.source);
+	libinput_remove_source(libinput, &libinput->timer.source);
 	close(libinput->timer.fd);
 }
 

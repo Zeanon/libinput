@@ -5805,7 +5805,7 @@ START_TEST(touchpad_dwt_remove_kbd_while_active)
 	if (!has_disable_while_typing(touchpad))
 		return LITEST_NOT_APPLICABLE;
 
-	litest_enable_tap(touchpad->libinput_device);
+	litest_disable_tap(touchpad->libinput_device);
 	enable_dwt(touchpad);
 	litest_disable_hold_gestures(touchpad->libinput_device);
 

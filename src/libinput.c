@@ -26,6 +26,7 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <inttypes.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -35,6 +36,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 
+#include "util-files.h"
 #include "util-input-event.h"
 #include "util-libinput.h"
 
@@ -1861,12 +1863,54 @@ libinput_add_fd(struct libinput *libinput,
 	return source;
 }
 
-void
-libinput_remove_source(struct libinput *libinput, struct libinput_source *source)
+struct libinput_source *
+libinput_remove_source(struct libinput *libinput, struct libinput_source **source)
 {
-	epoll_ctl(libinput->epoll_fd, EPOLL_CTL_DEL, source->fd, NULL);
-	source->fd = -1;
-	list_insert(&libinput->source_destroy_list, &source->link);
+	auto src = *source;
+
+	*source = NULL;
+
+	epoll_ctl(libinput->epoll_fd, EPOLL_CTL_DEL, src->fd, NULL);
+	src->fd = -1;
+	list_insert(&libinput->source_destroy_list, &src->link);
+
+	return src;
+}
+
+static void
+libinput_tickle_source_dispatch(void *data)
+{
+	struct libinput *libinput = data;
+	char buf[32];
+
+	libinput->tickle.has_pending = false;
+
+	while (read(libinput->tickle.read_fd, buf, sizeof(buf)) > 0)
+		;
+}
+static int
+libinput_init_tickle_source(struct libinput *libinput)
+{
+	int fds[2] = { -1, -1 };
+
+	if (pipe2(fds, O_NONBLOCK | O_CLOEXEC) == -1)
+		return -errno;
+
+	libinput->tickle.read_fd = fds[0];
+	libinput->tickle.write_fd = fds[1];
+	libinput->tickle.source = libinput_add_fd(libinput,
+						  libinput->tickle.read_fd,
+						  libinput_tickle_source_dispatch,
+						  libinput);
+	return 0;
+}
+
+static void
+libinput_tickle_source_destroy(struct libinput *libinput)
+{
+	libinput_remove_source(libinput, &libinput->tickle.source);
+	xclose(&libinput->tickle.read_fd);
+	xclose(&libinput->tickle.write_fd);
 }
 
 int
@@ -1881,6 +1925,11 @@ libinput_init(struct libinput *libinput,
 	libinput->epoll_fd = epoll_create1(EPOLL_CLOEXEC);
 	if (libinput->epoll_fd < 0)
 		return -1;
+
+	if (libinput_init_tickle_source(libinput) < 0) {
+		close(libinput->epoll_fd);
+		return -1;
+	}
 
 	libinput->events_len = 4;
 	libinput->events = zalloc(libinput->events_len * sizeof(*libinput->events));
@@ -1898,6 +1947,7 @@ libinput_init(struct libinput *libinput,
 	libinput_plugin_system_init(&libinput->plugin_system);
 
 	if (libinput_timer_subsys_init(libinput) != 0) {
+		libinput_tickle_source_destroy(libinput);
 		free(libinput->events);
 		close(libinput->epoll_fd);
 		return -1;
@@ -2011,6 +2061,8 @@ libinput_unref(struct libinput *libinput)
 	}
 
 	libinput_timer_subsys_destroy(libinput);
+	libinput_tickle_source_destroy(libinput);
+
 	libinput_drop_destroyed_sources(libinput);
 	quirks_context_unref(libinput->quirks);
 	close(libinput->epoll_fd);
@@ -2235,9 +2287,13 @@ libinput_dispatch(struct libinput *libinput)
 	else if (!usec_is_zero(libinput->dispatch_time))
 		libinput->dispatch_time = usec_from_uint64_t(0);
 
+	libinput->in_dispatch = true;
+
 	count = epoll_wait(libinput->epoll_fd, ep, ARRAY_LENGTH(ep), 0);
-	if (count < 0)
+	if (count < 0) {
+		libinput->in_dispatch = false;
 		return -errno;
+	}
 
 	for (i = 0; i < count; ++i) {
 		source = ep[i].data.ptr;
@@ -2246,6 +2302,8 @@ libinput_dispatch(struct libinput *libinput)
 
 		source->dispatch(source->user_data);
 	}
+
+	libinput->in_dispatch = false;
 
 	libinput_drop_destroyed_sources(libinput);
 
@@ -3323,6 +3381,17 @@ libinput_post_event(struct libinput *libinput, struct libinput_event *event)
 	libinput->events_count = events_count;
 	events[libinput->events_in] = event;
 	libinput->events_in = (libinput->events_in + 1) % libinput->events_len;
+
+	/* We may have queued this event outside of libinput_dispatch(), e.g.
+	 * in response to a config change. For those events we have to
+	 * tickle the epollfd to notify the compositor, otherwise it
+	 * won't notice there's an event waiting until the next external event.
+	 */
+	if (!libinput->in_dispatch && !libinput->tickle.has_pending) {
+		int rc = write(libinput->tickle.write_fd, "", 1);
+		if (rc == 1)
+			libinput->tickle.has_pending = true;
+	}
 }
 
 LIBINPUT_EXPORT struct libinput_event *
