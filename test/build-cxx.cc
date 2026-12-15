@@ -2,7 +2,7 @@
 
 /* This is a build-test only */
 
-using namespace std;
+using namespace std; /* NOLINT: ungrouped ext_using_undefined_std, unfixable in .clang-tidy */
 
 int
 main(void)

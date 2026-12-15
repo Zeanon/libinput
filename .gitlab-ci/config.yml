@@ -3,14 +3,14 @@
 #
 
 # We're happy to rebuild all containers when one changes.
-.default_tag: &default_tag '2026-01-09.0'
+.default_tag: &default_tag '2026-12-14.0'
 
 distributions:
   - name: fedora
     tag: *default_tag
     versions:
-      - '42'
-      - '43'
+      - '44'
+      - '45'
     use_for_custom_build_tests: true
     use_for_qemu_tests: true
     packages:
