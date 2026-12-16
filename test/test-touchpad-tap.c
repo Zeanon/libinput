@@ -6017,7 +6017,7 @@ START_TEST(touchpad_tap_palm_edge_move_tap)
 	struct litest_device *dev = litest_current_device();
 	struct libinput *li = dev->libinput;
 	enum former_palm_edge_test_cases which =
-		litest_test_param_get_u32(test_env->params, "which");
+		litest_test_param_get_i32(test_env->params, "which");
 
 	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
 		return LITEST_NOT_APPLICABLE;
@@ -6092,7 +6092,7 @@ START_TEST(touchpad_tap_palm_tool_type_stops_being_palm)
 {
 	struct litest_device *dev = litest_current_device();
 	struct libinput *li = dev->libinput;
-	unsigned int which = litest_test_param_get_u32(test_env->params, "which");
+	unsigned int which = litest_test_param_get_i32(test_env->params, "which");
 
 	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
 		return LITEST_NOT_APPLICABLE;
@@ -6406,11 +6406,18 @@ TEST_COLLECTION(touchpad_tap_palm)
 	litest_add(touchpad_tap_palm_click_then_tap, LITEST_CLICKPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_dwt_tap, LITEST_TOUCHPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_3fg_start, LITEST_TOUCHPAD, LITEST_ANY);
-	litest_with_parameters(params, "which", 'u', 3, FORMER_PALM_MOVE_ONLY, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+	litest_with_parameters(params, "which", 'I', 3,
+			       litest_named_i32(FORMER_PALM_MOVE_ONLY),
+			       litest_named_i32(FORMER_PALM_1FG_TAP),
+			       litest_named_i32(FORMER_PALM_2FG_TAP)){
 		litest_add_parametrized(touchpad_tap_palm_edge_move_tap, LITEST_TOUCHPAD, LITEST_ANY, params);
 	}
 
-	litest_with_parameters(params, "which", 'u', 4, FORMER_PALM_TOOL_RELEASE_IMMEDIATELY, FORMER_PALM_TOOL_RELEASE_LATER, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+	litest_with_parameters(params, "which", 'I', 4,
+			       litest_named_i32(FORMER_PALM_TOOL_RELEASE_IMMEDIATELY),
+			       litest_named_i32(FORMER_PALM_TOOL_RELEASE_LATER),
+			       litest_named_i32(FORMER_PALM_1FG_TAP),
+			       litest_named_i32(FORMER_PALM_2FG_TAP)){
 		litest_add_parametrized(touchpad_tap_palm_tool_type_stops_being_palm, LITEST_TOUCHPAD, LITEST_ANY, params);
 	}
 	/* clang-format on */
