@@ -47,3 +47,12 @@ MatchProduct=0x0C7A
 MatchUdevType=touchpad
 AttrTPKComboLayout=below
 AttrEventCode=-BTN_RIGHT
+
+[Microsoft Surface Laptop for Business 15in 8th Ed ELAN Haptic Touchpad (04F3:3370)]
+MatchBus=i2c
+MatchVendor=0x04F3
+MatchProduct=0x3370
+MatchUdevType=touchpad
+AttrPressureRange=20:1
+AttrPalmPressureThreshold=150
+AttrThumbPressureThreshold=200

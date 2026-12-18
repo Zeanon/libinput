@@ -1341,6 +1341,12 @@ tp_tap_handle_state(struct tp_dispatch *tp, usec_t time)
 				tp_tap_handle_event(tp, t, TAP_EVENT_PALM_UP, time);
 				continue;
 			}
+			/* A touch that went back to hovering is never counted
+			 * in nfingers_down, do not re-begin it for tapping.
+			 */
+			if (t->state == TOUCH_HOVERING)
+				continue;
+
 			if (t->palm.state != PALM_NONE)
 				continue;
 

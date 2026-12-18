@@ -6017,7 +6017,7 @@ START_TEST(touchpad_tap_palm_edge_move_tap)
 	struct litest_device *dev = litest_current_device();
 	struct libinput *li = dev->libinput;
 	enum former_palm_edge_test_cases which =
-		litest_test_param_get_u32(test_env->params, "which");
+		litest_test_param_get_i32(test_env->params, "which");
 
 	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
 		return LITEST_NOT_APPLICABLE;
@@ -6092,7 +6092,7 @@ START_TEST(touchpad_tap_palm_tool_type_stops_being_palm)
 {
 	struct litest_device *dev = litest_current_device();
 	struct libinput *li = dev->libinput;
-	unsigned int which = litest_test_param_get_u32(test_env->params, "which");
+	unsigned int which = litest_test_param_get_i32(test_env->params, "which");
 
 	if (litest_slot_count(dev) < 2 || !litest_has_palm_detect_size(dev))
 		return LITEST_NOT_APPLICABLE;
@@ -6177,6 +6177,116 @@ START_TEST(touchpad_tap_palm_tool_type_stops_being_palm)
 		litest_assert_empty_queue(li);
 		break;
 	}
+}
+END_TEST
+
+START_TEST(touchpad_tap_palm_pressure_hover_move)
+{
+	struct litest_device *dev = litest_current_device();
+	struct libinput *li = dev->libinput;
+	struct axis_replacement palm[] = {
+		{ ABS_MT_PRESSURE, 90 },
+		{ -1, 0 },
+	};
+	struct axis_replacement hover[] = {
+		{ ABS_MT_PRESSURE, 0 },
+		{ -1, 0 },
+	};
+	struct axis_replacement tap[] = {
+		{ ABS_MT_PRESSURE, 20 },
+		{ -1, 0 },
+	};
+
+	if (!touchpad_has_palm_pressure(dev))
+		return LITEST_NOT_APPLICABLE;
+
+	litest_enable_tap(dev->libinput_device);
+	litest_disable_hold_gestures(dev->libinput_device);
+	litest_drain_events(li);
+
+	/* touch down as a palm */
+	litest_touch_down_extended(dev, 0, 50, 50, palm);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	/* reduce pressure of the palm touch until we're hovering only */
+	litest_touch_move_extended(dev, 0, 51, 50, hover);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	/* move palm touch while hovering */
+	litest_touch_move_to_extended(dev, 0, 51, 50, 70, 50, hover, 10);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	/* the hovering former palm lands again - it is a new touch for
+	 * tapping and a normal tap on release */
+	litest_touch_move_extended(dev, 0, 70, 50, tap);
+	litest_dispatch(li);
+	litest_touch_up(dev, 0);
+	litest_dispatch(li);
+
+	litest_timeout_tap(li);
+	litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+	litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_RELEASED);
+	litest_assert_empty_queue(li);
+
+	/* tapping still works for a fresh touch */
+	litest_touch_down(dev, 0, 50, 50);
+	litest_touch_up(dev, 0);
+	litest_dispatch(li);
+	litest_timeout_tap(li);
+	litest_assert_only_typed_events(li, LIBINPUT_EVENT_POINTER_BUTTON);
+}
+END_TEST
+
+START_TEST(touchpad_tap_dwt_resume_hovering_touch)
+{
+	struct litest_device *dev = litest_current_device();
+	struct litest_device *keyboard;
+	struct libinput *li = dev->libinput;
+
+	if (!libinput_device_config_dwt_is_available(dev->libinput_device))
+		return LITEST_NOT_APPLICABLE;
+
+	keyboard = litest_add_device(li, LITEST_KEYBOARD);
+
+	litest_enable_tap(dev->libinput_device);
+	litest_disable_hold_gestures(dev->libinput_device);
+	litest_drain_events(li);
+
+	/* tapping is suspended while the keyboard is in use */
+	litest_keyboard_key(keyboard, KEY_A, true);
+	litest_keyboard_key(keyboard, KEY_A, false);
+	litest_drain_events(li);
+
+	/* a touch starts hovering while tapping is suspended */
+	litest_hover_start(dev, 0, 50, 50);
+	litest_dispatch(li);
+
+	/* tapping resumes - all touches are marked as palms, the
+	 * hovering touch must not be counted as a touchdown for
+	 * tapping when it moves */
+	litest_timeout_dwt_long(li);
+	litest_hover_move_to(dev, 0, 50, 50, 80, 50, 10);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	litest_hover_end(dev, 0);
+	litest_dispatch(li);
+	litest_assert_empty_queue(li);
+
+	/* tapping still works for a fresh touch after resume */
+	litest_touch_down(dev, 0, 50, 50);
+	litest_touch_up(dev, 0);
+	litest_dispatch(li);
+
+	litest_timeout_tap(li);
+	litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_PRESSED);
+	litest_assert_button_event(li, BTN_LEFT, LIBINPUT_BUTTON_STATE_RELEASED);
+	litest_assert_empty_queue(li);
+
+	litest_device_destroy(keyboard);
 }
 END_TEST
 
@@ -6406,12 +6516,23 @@ TEST_COLLECTION(touchpad_tap_palm)
 	litest_add(touchpad_tap_palm_click_then_tap, LITEST_CLICKPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_dwt_tap, LITEST_TOUCHPAD, LITEST_ANY);
 	litest_add(touchpad_tap_palm_3fg_start, LITEST_TOUCHPAD, LITEST_ANY);
-	litest_with_parameters(params, "which", 'u', 3, FORMER_PALM_MOVE_ONLY, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+	litest_with_parameters(params, "which", 'I', 3,
+			       litest_named_i32(FORMER_PALM_MOVE_ONLY),
+			       litest_named_i32(FORMER_PALM_1FG_TAP),
+			       litest_named_i32(FORMER_PALM_2FG_TAP)){
 		litest_add_parametrized(touchpad_tap_palm_edge_move_tap, LITEST_TOUCHPAD, LITEST_ANY, params);
 	}
 
-	litest_with_parameters(params, "which", 'u', 4, FORMER_PALM_TOOL_RELEASE_IMMEDIATELY, FORMER_PALM_TOOL_RELEASE_LATER, FORMER_PALM_1FG_TAP, FORMER_PALM_2FG_TAP){
+	litest_with_parameters(params, "which", 'I', 4,
+			       litest_named_i32(FORMER_PALM_TOOL_RELEASE_IMMEDIATELY),
+			       litest_named_i32(FORMER_PALM_TOOL_RELEASE_LATER),
+			       litest_named_i32(FORMER_PALM_1FG_TAP),
+			       litest_named_i32(FORMER_PALM_2FG_TAP)){
 		litest_add_parametrized(touchpad_tap_palm_tool_type_stops_being_palm, LITEST_TOUCHPAD, LITEST_ANY, params);
 	}
+
+	/*  The RMI4 is pressure-based, internal and hover-capable. */
+	litest_add_for_device(touchpad_tap_palm_pressure_hover_move, LITEST_SYNAPTICS_RMI4);
+	litest_add_for_device(touchpad_tap_dwt_resume_hovering_touch, LITEST_SYNAPTICS_RMI4);
 	/* clang-format on */
 }

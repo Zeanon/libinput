@@ -427,7 +427,7 @@ litest_parameter_new(const char *name, char type)
 	case 'u':
 		break;
 	default:
-		assert(!"Type not yet implemented");
+		litest_abort_msg("Type '%c' not yet implemented", type);
 	}
 
 	list_init(&p->link);
