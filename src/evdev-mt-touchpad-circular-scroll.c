@@ -30,7 +30,7 @@
 /* Physical width of the ring zone. A human finger is roughly 10mm wide;
  * 8mm gives a comfortable target without eating the inner pointer area
  * on small pads. */
-#define CIRCULAR_SCROLL_RING_WIDTH_MM 8.0
+#define CIRCULAR_SCROLL_RING_WIDTH_MM 8
 
 /* The device reports the center of the finger contact. A finger on the
  * rim of the pad is reported approximately 5mm inside the axis range.
@@ -107,6 +107,13 @@ tp_circular_scroll_init(struct tp_dispatch *tp, struct evdev_device *device)
 	if (!evdev_device_has_model_quirk(device, QUIRK_MODEL_CIRCULAR_TOUCHPAD))
 		return;
 
+	uint32_t ring_width_mm = CIRCULAR_SCROLL_RING_WIDTH_MM;
+	_unref_(quirks) *q = libinput_device_get_quirks(&device->base);
+	if (quirks_get_uint32(q, QUIRK_ATTR_CIRCULAR_SCROLL_RING_WIDTH, &ring_width_mm))
+		evdev_log_debug(device,
+				"circular-scroll: ring width %umm from quirk\n",
+				ring_width_mm);
+
 	/* Center in device coordinates (the usable area midpoint). */
 	tp->scroll.circular.center.x =
 		(device->abs.absinfo_x->maximum + device->abs.absinfo_x->minimum) / 2;
@@ -121,8 +128,8 @@ tp_circular_scroll_init(struct tp_dispatch *tp, struct evdev_device *device)
 	};
 	struct device_coords margin = evdev_device_mm_to_units(device, &margin_mm);
 	struct phys_coords ring_mm = {
-		.x = CIRCULAR_SCROLL_RING_WIDTH_MM,
-		.y = CIRCULAR_SCROLL_RING_WIDTH_MM,
+		.x = ring_width_mm,
+		.y = ring_width_mm,
 	};
 	struct device_coords ring_offset = evdev_device_mm_to_units(device, &ring_mm);
 

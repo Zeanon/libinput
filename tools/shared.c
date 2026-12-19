@@ -1127,6 +1127,7 @@ tools_list_device_quirks(struct quirks_context *ctx,
 					 r.lower);
 				callback(userdata, buf);
 				break;
+			case QUIRK_ATTR_CIRCULAR_SCROLL_RING_WIDTH:
 			case QUIRK_ATTR_PALM_SIZE_THRESHOLD:
 			case QUIRK_ATTR_PALM_PRESSURE_THRESHOLD:
 			case QUIRK_ATTR_THUMB_PRESSURE_THRESHOLD:

@@ -220,6 +220,12 @@ AttrTouchpadHysteresis=1|0
     detects jitter. Disable it on touchpads with high-quality, jitter-free
     sensors, where the hysteresis would only discard intended motion.
 
+AttrCircularScrollRingWidth=N
+    Width in mm of the outer ring used for circular scrolling on
+    touchpads tagged with ``ModelCircularTouchpad``. A touch that
+    begins on the ring scrolls, a touch that begins inside it moves
+    the pointer. Defaults to 8 if unset.
+
 .. _device-quirks-matches:
 
 ------------------------------------------------------------------------------
