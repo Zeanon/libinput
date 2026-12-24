@@ -1741,8 +1741,8 @@ static void
 tp_init_action_buttons(struct tp_dispatch *tp, struct evdev_device *device, const struct input_absinfo *absx)
 {
 	// height and width of the virtual tap buttons
-	double button_width = 7.5;
-	double button_height = 7.5;
+	double button_width = 6.0;
+	double button_height = 6.0;
 
 	uint32_t left_key = KEY_CALC;
 	uint32_t right_key = KEY_MSDOS;
