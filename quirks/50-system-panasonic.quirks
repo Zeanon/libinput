@@ -8,6 +8,7 @@ MatchVendor=0x06CB
 MatchProduct=0xCDEA
 MatchDMIModalias=dmi:*svnPanasonicCorporation*:pnCFSV1*
 ModelCircularTouchpad=1
+AttrCircularScrollRingWidth=2
 
 [Panasonic Let's Note CF-SV8 circular trackpad]
 MatchBus=i2c

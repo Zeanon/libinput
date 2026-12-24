@@ -323,6 +323,8 @@ quirk_get_name(enum quirk q)
 		return "AttrResolutionHint";
 	case QUIRK_ATTR_TRACKPOINT_MULTIPLIER:
 		return "AttrTrackpointMultiplier";
+	case QUIRK_ATTR_CIRCULAR_SCROLL_RING_WIDTH:
+		return "AttrCircularScrollRingWidth";
 	case QUIRK_ATTR_THUMB_PRESSURE_THRESHOLD:
 		return "AttrThumbPressureThreshold";
 	case QUIRK_ATTR_USE_VELOCITY_AVERAGING:
@@ -895,6 +897,13 @@ parse_attr(struct quirks_context *ctx,
 			goto out;
 		p->type = PT_DIMENSION;
 		p->value.dim = dim;
+		rc = true;
+	} else if (streq(key, quirk_get_name(QUIRK_ATTR_CIRCULAR_SCROLL_RING_WIDTH))) {
+		p->id = QUIRK_ATTR_CIRCULAR_SCROLL_RING_WIDTH;
+		if (!safe_atou(value, &v) || v == 0 || v > 30)
+			goto out;
+		p->type = PT_UINT;
+		p->value.u = v;
 		rc = true;
 	} else if (streq(key, quirk_get_name(QUIRK_ATTR_TRACKPOINT_MULTIPLIER))) {
 		p->id = QUIRK_ATTR_TRACKPOINT_MULTIPLIER;
